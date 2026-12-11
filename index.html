@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<title>2027 PF 자기자본비율 1분 점검기 (참고용)</title>
+<style>
+  :root{
+    --navy:#0f2a4a; --navy2:#1b3f6b; --ink:#1d2733; --muted:#5b6877;
+    --line:#d9e0e8; --bg:#f4f7fa; --card:#ffffff;
+    --ok:#1f7a4d; --okbg:#e8f5ee; --bad:#b3261e; --badbg:#fdecea;
+    --warn:#8a5a00; --warnbg:#fff5e0; --na:#5b6877; --nabg:#eef1f5;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;color:var(--ink);background:var(--bg);line-height:1.55;font-size:15px}
+  header{background:var(--navy);color:#fff;padding:22px 16px}
+  header .wrap, main, footer .wrap{max-width:1080px;margin:0 auto}
+  header h1{margin:0 0 6px;font-size:22px;letter-spacing:-.2px}
+  header p{margin:0;color:#d6e0ec;font-size:14px}
+  main{padding:16px}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  @media (max-width:860px){.grid{grid-template-columns:1fr}}
+  section.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:18px;box-shadow:0 1px 2px rgba(15,42,74,.05)}
+  h2{margin:0 0 12px;font-size:17px;color:var(--navy)}
+  h3{margin:16px 0 8px;font-size:15px;color:var(--navy2)}
+  .field{margin-bottom:14px}
+  label.lbl{display:block;font-weight:600;margin-bottom:4px}
+  .hint{display:block;color:var(--muted);font-size:12.5px;margin-top:3px}
+  .num{display:flex;align-items:center;gap:6px}
+  .num input, select{width:100%;padding:9px 10px;border:1px solid #b9c4d1;border-radius:6px;font-size:16px;background:#fff;color:var(--ink)}
+  .num input:focus, select:focus{outline:2px solid var(--navy2);outline-offset:1px}
+  .num .unit{white-space:nowrap;color:var(--muted);min-width:34px}
+  .radios{display:flex;flex-wrap:wrap;gap:8px}
+  .radios label{border:1px solid #b9c4d1;border-radius:6px;padding:8px 12px;cursor:pointer;background:#fff}
+  .radios input{margin-right:6px}
+  .note{background:#eef3f9;border-left:4px solid var(--navy2);padding:8px 10px;font-size:13px;border-radius:4px;margin:6px 0 12px}
+  .btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+  button{border:1px solid var(--navy2);background:var(--navy2);color:#fff;border-radius:6px;padding:9px 14px;font-size:14px;cursor:pointer}
+  button.secondary{background:#fff;color:var(--navy2)}
+  .exbadge{display:none;margin-top:8px;background:var(--warnbg);color:var(--warn);border:1px solid #f0d59a;border-radius:6px;padding:6px 10px;font-size:13px;font-weight:600}
+  .exbadge.on{display:block}
+  .kpi{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:12px}
+  @media (max-width:420px){.kpi{grid-template-columns:1fr}}
+  .kpi div{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px}
+  .kpi .k{font-size:12.5px;color:var(--muted)}
+  .kpi .v{font-size:22px;font-weight:700;color:var(--navy)}
+  .status{border-radius:8px;padding:12px;font-weight:600;margin-bottom:12px}
+  .status.ok{background:var(--okbg);color:var(--ok)}
+  .status.bad{background:var(--badbg);color:var(--bad)}
+  .status.na{background:var(--nabg);color:var(--na)}
+  .status.idle{background:var(--bg);color:var(--muted);font-weight:400}
+  .warnbox{display:none;background:var(--warnbg);color:var(--warn);border:1px solid #f0d59a;border-radius:8px;padding:10px;margin-bottom:12px;font-size:14px}
+  .warnbox.on{display:block}
+  table{width:100%;border-collapse:collapse;font-size:13.5px}
+  th,td{border:1px solid var(--line);padding:7px 8px;text-align:center;vertical-align:middle}
+  th{background:#eef3f9;color:var(--navy);font-weight:600}
+  td.l{text-align:left}
+  tr.sel td{background:#f7fbff;box-shadow:inset 3px 0 0 var(--navy2)}
+  .tag{display:inline-block;border-radius:4px;padding:1px 7px;font-size:12.5px;font-weight:600}
+  .tag.ok{background:var(--okbg);color:var(--ok)}
+  .tag.bad{background:var(--badbg);color:var(--bad)}
+  .tag.na{background:var(--nabg);color:var(--na)}
+  .scroll{overflow-x:auto}
+  .calc td.l{font-weight:500}
+  .calc td.r{text-align:right;white-space:nowrap}
+  .disc{background:#fff;border:1px solid #c9d3df;border-left:5px solid var(--navy);border-radius:6px;padding:10px 12px;font-size:13px;color:#33404f;margin-top:12px}
+  .disc strong{color:var(--navy)}
+  .small{font-size:12.5px;color:var(--muted)}
+  ul.ref{margin:6px 0 0;padding-left:18px;font-size:13px;color:#33404f}
+  .cta{margin-top:16px;background:#fff;border:1px dashed #9fb0c4;border-radius:10px;padding:16px 18px}
+  .cta h2{margin-bottom:6px}
+  footer{background:var(--navy);color:#d6e0ec;padding:18px 16px;margin-top:20px}
+  footer .disc{background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.25);border-left-color:#9fb8d6;color:#e6edf5}
+  footer .disc strong{color:#fff}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <h1>2027 PF 자기자본비율 1분 점검기</h1>
+    <p>금융위원회·금융감독원 공개 자료(2025.12.23·2026.10.13)를 바탕으로 사업장 수치를 입력하면 자기자본비율과 연도별 기준 대비 위치를 브라우저 안에서 계산합니다.</p>
+  </div>
+</header>
+
+<main>
+  <div class="grid">
+    <!-- 입력 -->
+    <section class="card" aria-labelledby="inTitle">
+      <h2 id="inTitle">1. 입력</h2>
+
+      <div class="field">
+        <label class="lbl" for="resShare">주거/비주거 구분 — 주택·노인복지주택·오피스텔 합산 연면적 비중(%)</label>
+        <div class="num"><input id="resShare" type="number" inputmode="decimal" min="0" max="100" step="any" placeholder="예: 45"><span class="unit">%</span></div>
+        <span class="hint">비중을 입력하면 아래 구분이 자동 선택됩니다. 또는 아래에서 직접 선택하세요.</span>
+        <div class="radios" style="margin-top:8px" role="radiogroup" aria-label="주거/비주거 구분">
+          <label><input type="radio" name="kind" value="res" id="kindRes">70% 이상(주거)</label>
+          <label><input type="radio" name="kind" value="non" id="kindNon">70% 미만(비주거)</label>
+        </div>
+        <div class="note">주택·노인복지주택·오피스텔 합산 연면적 70% 이상=주거, 70% 미만=비주거(주택금융공사 사업자보증규정 §36 준용)</div>
+      </div>
+
+      <div class="field">
+        <label class="lbl" for="total">① 총사업비</label>
+        <div class="num"><input id="total" type="number" inputmode="decimal" min="0" step="any" placeholder="억 원"><span class="unit">억 원</span></div>
+        <span class="hint">최근 사업계획서상 전체 사업기간 소요비용</span>
+      </div>
+
+      <div class="field">
+        <label class="lbl" for="c1">② 기투입자본 ➊</label>
+        <div class="num"><input id="c1" type="number" inputmode="decimal" min="0" step="any" placeholder="억 원"><span class="unit">억 원</span></div>
+        <span class="hint">SPC 등 별도법인 납입자본(보통주+상환권 없는 우선주, 현금·예금·토지 현물출자 포함, 감자 등 유출 제외) + PF 직접 비용 지출</span>
+      </div>
+
+      <div class="field">
+        <label class="lbl" for="c2">③ 투입예정자본 ➋</label>
+        <div class="num"><input id="c2" type="number" inputmode="decimal" min="0" step="any" placeholder="억 원"><span class="unit">억 원</span></div>
+        <span class="hint">에스크로 예치 등 집행 강제 수단을 갖춘 투입예정자본</span>
+      </div>
+
+      <div class="field">
+        <label class="lbl" for="c3">④ 후순위대출 ➌</label>
+        <div class="num"><input id="c3" type="number" inputmode="decimal" min="0" step="any" placeholder="억 원"><span class="unit">억 원</span></div>
+        <span class="hint">시공사·자회사·협력업체·금융기관을 제외한 지분투자자의 최후순위 주주대여금(PF대출·공사대금 변제 후 상환 조건)</span>
+      </div>
+
+      <div class="field">
+        <label class="lbl" for="year">⑤ PF 최초 취급 예정 연도</label>
+        <select id="year">
+          <option value="2027">2027년</option>
+          <option value="2028">2028년</option>
+          <option value="2029">2029년</option>
+          <option value="2030">2030년</option>
+          <option value="2031">2031년</option>
+          <option value="2032">2032년 이후</option>
+        </select>
+        <span class="hint">신규 취급분에 적용되며, 단계적 상향 기간 중 최초 취급시점 기준이 사업종료시까지 적용됩니다.</span>
+      </div>
+
+      <div class="btns">
+        <button type="button" id="btnEx">예시 수치 채우기</button>
+        <button type="button" id="btnReset" class="secondary">입력 지우기</button>
+      </div>
+      <div class="exbadge" id="exBadge">예시 수치입니다. 실제 사업장 수치로 바꿔 입력하세요.</div>
+    </section>
+
+    <!-- 결과 -->
+    <section class="card" aria-labelledby="outTitle" aria-live="polite">
+      <h2 id="outTitle">2. 결과</h2>
+      <div class="status idle" id="status">입력값을 넣으면 결과가 표시됩니다.</div>
+
+      <div class="kpi">
+        <div><div class="k">산출 자기자본비율</div><div class="v" id="rRatio">–</div></div>
+        <div><div class="k">선택 연도 기준 비율 <span id="rYearLbl" class="small"></span></div><div class="v" id="rReq">–</div></div>
+        <div><div class="k">인정 PF 투입자본</div><div class="v" id="rRec">–</div></div>
+        <div><div class="k">부족 자본액</div><div class="v" id="rShort">–</div></div>
+      </div>
+
+      <div class="warnbox" id="capWarn"></div>
+
+      <h3>계산 내역</h3>
+      <div class="scroll">
+      <table class="calc">
+        <tbody>
+          <tr><td class="l">구분</td><td class="r" id="dKind">–</td></tr>
+          <tr><td class="l">총사업비</td><td class="r" id="dTotal">–</td></tr>
+          <tr><td class="l">기투입자본 ➊</td><td class="r" id="dC1">–</td></tr>
+          <tr><td class="l">보완자본 합계 (➋ + ➌)</td><td class="r" id="dSupp">–</td></tr>
+          <tr><td class="l">보완자본 인정 한도 (➊ × 50%, 잠정)</td><td class="r" id="dCap">–</td></tr>
+          <tr><td class="l">인정 보완자본 = min(➋ + ➌, ➊ × 50%)</td><td class="r" id="dRecSupp">–</td></tr>
+          <tr><td class="l">한도 초과로 미인정된 보완자본</td><td class="r" id="dExcess">–</td></tr>
+          <tr><td class="l">인정 PF 투입자본 = ➊ + 인정 보완자본</td><td class="r" id="dRec">–</td></tr>
+          <tr><td class="l">자기자본비율 = 인정 PF 투입자본 ÷ 총사업비</td><td class="r" id="dRatio">–</td></tr>
+        </tbody>
+      </table>
+      </div>
+      <p class="small">보완자본(➋+➌)은 기투입자본(➊)의 50% 범위(잠정안) 내에서만 인정됩니다.</p>
+
+      <div class="disc"><strong>면책 안내</strong><br>본 점검기는 금융위원회·금융감독원 공개 자료(2025.12.23·2026.10.13)를 바탕으로 입력값을 단순 산술 계산하는 참고용 도구입니다. 보완자본 50% 한도 등 세부 기준은 잠정안이며 최종 모범규준·규정 및 금융회사 내부 심사 기준에 따라 달라질 수 있습니다. 본 결과는 투자자문·투자권유·감정평가·법률자문·세무자문이 아니며, PF 대출 승인·사업성 등급·수익을 보장하지 않습니다. 입력하신 값은 브라우저에서만 계산되며 서버에 저장·전송되지 않습니다.</div>
+    </section>
+  </div>
+
+  <!-- 연도별 표 -->
+  <section class="card" style="margin-top:16px" aria-labelledby="tblTitle">
+    <h2 id="tblTitle">3. 연도별 기준 대비 충족 여부 (PF 최초 취급 예정 연도 기준)</h2>
+    <div class="scroll">
+    <table id="yearTable">
+      <thead>
+        <tr>
+          <th rowspan="2">최초 취급 연도</th>
+          <th colspan="3">건전성·충당금(양호 A 최소기준) 및 중소업권(저축·여전·상호·새마을) 대출취급 요건</th>
+          <th colspan="2">위험가중치(RW) 기준</th>
+        </tr>
+        <tr>
+          <th>기준</th><th>결과</th><th>부족 자본액</th>
+          <th>기준</th><th>결과</th>
+        </tr>
+      </thead>
+      <tbody id="yearBody">
+        <tr><td colspan="6" class="small">입력값을 넣으면 연도별 표가 표시됩니다.</td></tr>
+      </tbody>
+    </table>
+    </div>
+    <ul class="ref">
+      <li>비주거: 2027년 5% → 2028년 10% → 2029년 15% → 2030년 이후 20% / 주거: 2027~2028년 미적용 → 2029년 5% → 2030년 10% → 2031년 15% → 2032년 이후 20%</li>
+      <li>대출취급 요건은 HUG·HF 공적보증, LH 시행 등 예외가 허용됩니다.</li>
+      <li>위험가중치(RW) 기준 — 비주거: 2027년 이후 20% / 주거: 2027~2028년 미적용(단 은행·증권은 인센티브로 '27~'28에도 5% 충족 시 완화, 분양률 수도권 80%·비수도권 70% 병행), 2029년 5% → 2030년 10% → 2031년 15% → 2032년 이후 20%</li>
+      <li>신규 취급분에 적용되며, 단계적 상향 기간 중 최초 취급시점 기준이 사업종료시까지 적용됩니다.</li>
+    </ul>
+  </section>
+
+  <!-- CTA -->
+  <section class="cta" aria-labelledby="ctaTitle">
+    <h2 id="ctaTitle">사업장별 자기자본 구조·신탁방식(관리형·차입형·책임준공형) 일반 점검 리포트 안내(준비 중)</h2>
+    <p class="small" style="margin:0">부동산 개발 분야 실무 18년 5개월 · 작성자 실명과 현 직장명은 표기하지 않습니다.</p>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div class="disc"><strong>면책 안내</strong><br>본 점검기는 금융위원회·금융감독원 공개 자료(2025.12.23·2026.10.13)를 바탕으로 입력값을 단순 산술 계산하는 참고용 도구입니다. 보완자본 50% 한도 등 세부 기준은 잠정안이며 최종 모범규준·규정 및 금융회사 내부 심사 기준에 따라 달라질 수 있습니다. 본 결과는 투자자문·투자권유·감정평가·법률자문·세무자문이 아니며, PF 대출 승인·사업성 등급·수익을 보장하지 않습니다. 입력하신 값은 브라우저에서만 계산되며 서버에 저장·전송되지 않습니다.</div>
+  </div>
+</footer>
+
+<script>
+(function () {
+  "use strict";
+
+  var YEARS = [2027, 2028, 2029, 2030, 2031, 2032];
+  // 건전성·충당금 & 중소업권 대출취급 요건 (null = 미적용)
+  var REQ = {
+    non: { 2027: 5,  2028: 10, 2029: 15, 2030: 20, 2031: 20, 2032: 20 },
+    res: { 2027: null, 2028: null, 2029: 5, 2030: 10, 2031: 15, 2032: 20 }
+  };
+  // 위험가중치(RW) 기준
+  var RW = {
+    non: { 2027: 20, 2028: 20, 2029: 20, 2030: 20, 2031: 20, 2032: 20 },
+    res: { 2027: null, 2028: null, 2029: 5, 2030: 10, 2031: 15, 2032: 20 }
+  };
+  var EPS = 1e-9;
+
+  function num(v) {
+    if (v === null || v === undefined) return null;
+    var s = String(v).replace(/,/g, "").trim();
+    if (s === "") return null;
+    var n = Number(s);
+    return isFinite(n) ? n : null;
+  }
+
+  function classify(share) {
+    var s = num(share);
+    if (s === null) return null;
+    return s >= 70 ? "res" : "non";
+  }
+
+  // 핵심 계산
+  function compute(inp) {
+    var total = num(inp.total), c1 = num(inp.c1), c2 = num(inp.c2), c3 = num(inp.c3);
+    var kind = inp.kind === "res" || inp.kind === "non" ? inp.kind : null;
+    var year = parseInt(inp.year, 10);
+    if (YEARS.indexOf(year) < 0) year = 2027;
+    var out = { ok: false, message: "", kind: kind, year: year, rows: [] };
+
+    if (total === null && c1 === null && c2 === null && c3 === null) { out.message = "입력값을 넣으면 결과가 표시됩니다."; out.idle = true; return out; }
+    if (!kind) { out.message = "주거/비주거 구분을 선택하거나 합산 연면적 비중을 입력해 주세요."; return out; }
+    if (total === null || total <= 0) { out.message = "총사업비를 0보다 큰 값(억 원)으로 입력해 주세요."; return out; }
+    c1 = c1 === null ? 0 : c1; c2 = c2 === null ? 0 : c2; c3 = c3 === null ? 0 : c3;
+    if (c1 < 0 || c2 < 0 || c3 < 0) { out.message = "자본 항목은 0 이상의 값을 입력해 주세요."; return out; }
+
+    var supp = c2 + c3;
+    var cap = c1 * 0.5;
+    var recSupp = Math.min(supp, cap);
+    var excess = Math.max(0, supp - recSupp);
+    var rec = c1 + recSupp;
+    var ratio = rec / total * 100;
+
+    out.ok = true;
+    out.total = total; out.c1 = c1; out.c2 = c2; out.c3 = c3;
+    out.supp = supp; out.cap = cap; out.recSupp = recSupp; out.excess = excess;
+    out.rec = rec; out.ratio = ratio;
+
+    YEARS.forEach(function (y) {
+      var req = REQ[kind][y], rw = RW[kind][y];
+      out.rows.push({
+        year: y,
+        req: req,
+        status: judge(ratio, req),
+        shortfall: shortfall(total, rec, req),
+        rw: rw,
+        rwStatus: judge(ratio, rw),
+        rwShortfall: shortfall(total, rec, rw)
+      });
+    });
+    var sel = out.rows.filter(function (r) { return r.year === year; })[0];
+    out.selected = sel;
+    return out;
+  }
+
+  function judge(ratio, req) {
+    if (req === null || req === undefined) return "na";
+    return ratio + EPS >= req ? "met" : "short";
+  }
+  function shortfall(total, rec, req) {
+    if (req === null || req === undefined) return null;
+    var need = total * req / 100;
+    var d = need - rec;
+    return d > EPS ? d : 0;
+  }
+
+  // 표시 도우미
+  function fmtEok(n) {
+    if (n === null || n === undefined) return "–";
+    return n.toLocaleString("ko-KR", { maximumFractionDigits: 2 }) + "억 원";
+  }
+  function fmtPct(n) {
+    if (n === null || n === undefined) return "미적용";
+    return n.toLocaleString("ko-KR", { maximumFractionDigits: 2 }) + "%";
+  }
+  function fmtRatio(n) {
+    return n.toLocaleString("ko-KR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + "%";
+  }
+  function yearLabel(y) { return y === 2032 ? "2032년 이후" : y + "년"; }
+  function tag(st) {
+    if (st === "met") return '<span class="tag ok">충족</span>';
+    if (st === "short") return '<span class="tag bad">미달</span>';
+    return '<span class="tag na">미적용</span>';
+  }
+
+  if (typeof document === "undefined") {
+    // 테스트 환경(Node)
+    if (typeof module !== "undefined") module.exports = { compute: compute, classify: classify };
+    return;
+  }
+
+  var $ = function (id) { return document.getElementById(id); };
+  var ids = ["resShare", "total", "c1", "c2", "c3", "year"];
+  var exampleOn = false;
+
+  function getKind() {
+    var r = document.querySelector('input[name="kind"]:checked');
+    return r ? r.value : null;
+  }
+  function setKind(k) {
+    $("kindRes").checked = k === "res";
+    $("kindNon").checked = k === "non";
+  }
+
+  function render() {
+    var res = compute({
+      kind: getKind(), total: $("total").value, c1: $("c1").value,
+      c2: $("c2").value, c3: $("c3").value, year: $("year").value
+    });
+    var st = $("status");
+    var clearIds = ["rRatio","rReq","rRec","rShort","dKind","dTotal","dC1","dSupp","dCap","dRecSupp","dExcess","dRec","dRatio"];
+    $("capWarn").className = "warnbox";
+    $("rYearLbl").textContent = "";
+
+    if (!res.ok) {
+      st.className = "status " + (res.idle ? "idle" : "na");
+      st.textContent = res.message;
+      clearIds.forEach(function (id) { $(id).textContent = "–"; });
+      $("yearBody").innerHTML = '<tr><td colspan="6" class="small">' + (res.idle ? "입력값을 넣으면 연도별 표가 표시됩니다." : res.message) + "</td></tr>";
+      return;
+    }
+
+    var sel = res.selected;
+    var kindTxt = res.kind === "res" ? "주거" : "비주거";
+    $("rRatio").textContent = fmtRatio(res.ratio);
+    $("rReq").textContent = sel.req === null ? "미적용" : fmtPct(sel.req);
+    $("rYearLbl").textContent = "(" + yearLabel(sel.year) + " · " + kindTxt + ")";
+    $("rRec").textContent = fmtEok(res.rec);
+    $("rShort").textContent = sel.req === null ? "해당 없음" : fmtEok(sel.shortfall);
+
+    if (sel.req === null) {
+      st.className = "status na";
+      st.textContent = kindTxt + " 사업장은 " + yearLabel(sel.year) + " 최초 취급분에 건전성·충당금 및 중소업권 대출취급 요건의 자기자본비율 기준이 적용되지 않습니다(미적용). 산출 자기자본비율 " + fmtRatio(res.ratio) + ".";
+    } else if (sel.status === "met") {
+      st.className = "status ok";
+      st.textContent = "충족 — " + kindTxt + " " + yearLabel(sel.year) + " 기준 " + fmtPct(sel.req) + " 대비 산출 자기자본비율 " + fmtRatio(res.ratio) + ".";
+    } else {
+      st.className = "status bad";
+      st.textContent = "미달 — " + kindTxt + " " + yearLabel(sel.year) + " 기준 " + fmtPct(sel.req) + " 대비 산출 자기자본비율 " + fmtRatio(res.ratio) + ". 기준 대비 부족 자본액 " + fmtEok(sel.shortfall) + ".";
+    }
+
+    if (res.excess > EPS) {
+      var w = $("capWarn");
+      w.className = "warnbox on";
+      w.textContent = "⚠ 보완자본 50% 한도 초과: 보완자본 합계 " + fmtEok(res.supp) + " 중 " + fmtEok(res.recSupp) + "만 인정되고, " + fmtEok(res.excess) + "은 한도(기투입자본 ➊의 50%, 잠정)를 넘어 미인정되었습니다.";
+    }
+
+    $("dKind").textContent = kindTxt;
+    $("dTotal").textContent = fmtEok(res.total);
+    $("dC1").textContent = fmtEok(res.c1);
+    $("dSupp").textContent = fmtEok(res.supp);
+    $("dCap").textContent = fmtEok(res.cap);
+    $("dRecSupp").textContent = fmtEok(res.recSupp);
+    $("dExcess").textContent = fmtEok(res.excess);
+    $("dRec").textContent = fmtEok(res.rec);
+    $("dRatio").textContent = fmtRatio(res.ratio);
+
+    var html = "";
+    res.rows.forEach(function (r) {
+      html += '<tr' + (r.year === sel.year ? ' class="sel"' : "") + ">" +
+        "<td>" + yearLabel(r.year) + (r.year === sel.year ? " ◀ 선택" : "") + "</td>" +
+        "<td>" + fmtPct(r.req) + "</td>" +
+        "<td>" + tag(r.status) + "</td>" +
+        "<td>" + (r.req === null ? "–" : fmtEok(r.shortfall)) + "</td>" +
+        "<td>" + fmtPct(r.rw) + "</td>" +
+        "<td>" + tag(r.rwStatus) + "</td>" +
+        "</tr>";
+    });
+    $("yearBody").innerHTML = html;
+  }
+
+  function markEdited() {
+    if (exampleOn) { exampleOn = false; $("exBadge").className = "exbadge"; }
+  }
+
+  ids.forEach(function (id) {
+    $(id).addEventListener("input", function () { markEdited(); render(); });
+    $(id).addEventListener("change", render);
+  });
+  $("resShare").addEventListener("input", function () {
+    var k = classify($("resShare").value);
+    if (k) setKind(k); else if ($("resShare").value === "") { /* keep selection */ }
+    render();
+  });
+  ["kindRes", "kindNon"].forEach(function (id) {
+    $(id).addEventListener("change", function () {
+      markEdited();
+      var s = num($("resShare").value);
+      if (s !== null && classify(s) !== getKind()) $("resShare").value = "";
+      render();
+    });
+  });
+
+  $("btnEx").addEventListener("click", function () {
+    // 예시 수치(실제 사업장 아님): 비주거, 총사업비 1000억, 기투입 30억, 투입예정 20억, 후순위 10억, 2027년
+    $("resShare").value = "40";
+    setKind("non");
+    $("total").value = "1000";
+    $("c1").value = "30";
+    $("c2").value = "20";
+    $("c3").value = "10";
+    $("year").value = "2027";
+    exampleOn = true;
+    $("exBadge").className = "exbadge on";
+    render();
+  });
+  $("btnReset").addEventListener("click", function () {
+    ["resShare", "total", "c1", "c2", "c3"].forEach(function (id) { $(id).value = ""; });
+    setKind(null);
+    $("year").value = "2027";
+    exampleOn = false;
+    $("exBadge").className = "exbadge";
+    render();
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>
